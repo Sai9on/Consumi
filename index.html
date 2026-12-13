@@ -30,16 +30,23 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
  border:0;border-radius:14px;background:#252a25;color:white;
  width:45px;height:45px;font-size:27px
 }
-.date-nav{
- display:flex;align-items:center;gap:8px;min-width:0
+.calendar{
+ display:flex;align-items:center;justify-content:space-between;
+ background:white;border-radius:15px;padding:10px 13px;
+ margin-bottom:0;flex:1;min-width:0
 }
-.date-nav button{
- flex-shrink:0;border:0;background:#f2f3ef;border-radius:10px;
- width:32px;height:36px;font-size:21px;color:#444b43
+.calendar button{
+ border:0;background:#f2f3ef;border-radius:10px;
+ width:37px;height:37px;font-size:21px;color:#444b43
 }
-.date-nav button.hidden{visibility:hidden}
+.calendar button.hidden{visibility:hidden}
 .calendar-date{
- text-align:left;font-size:12px;font-weight:700;white-space:nowrap
+ text-align:center;font-size:13px;font-weight:700;
+ flex:1;min-width:0
+}
+.calendar-date small{
+ display:block;color:var(--muted);font-size:10px;
+ font-weight:500;margin-top:3px
 }
 #list{display:flex;flex-direction:column;gap:14px}
 .card{
@@ -184,9 +191,9 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
 <body>
 
 <main class="app">
-
-<header>
- <div class="date-nav">
+  
+<header style="gap:10px;margin-bottom:18px">
+ <div class="calendar">
   <button id="prevDay" aria-label="Giorno precedente">‹</button>
   <div class="calendar-date" id="calendarDate"></div>
   <button id="nextDay" aria-label="Giorno successivo">›</button>
@@ -303,13 +310,6 @@ const dateLabel=key=>{
  return new Date(y,m-1,d).toLocaleDateString('it-IT',{
   weekday:'long',day:'numeric',month:'long',year:'numeric'
  });
-};
-
-const shortDateLabel=key=>{
- const [y,m,d]=key.split('-').map(Number);
- return new Date(y,m-1,d).toLocaleDateString('it-IT',{
-  weekday:'short',day:'numeric',month:'short'
- }).replace(/\./g,'');
 };
 
 const fmt=n=>Number(Number(n||0).toFixed(2)).toLocaleString('it-IT',{maximumFractionDigits:2});
@@ -525,11 +525,10 @@ function progressMarkup(a){
 
 function render(){
  const today=todayKey();
-
- $('calendarDate').textContent=
-  selectedDate===today
-   ?`Oggi · ${shortDateLabel(selectedDate)}`
-   :shortDateLabel(selectedDate);
+ const date=new Date(...selectedDate.split('-').map((v,i)=>i===1?Number(v)-1:Number(v)));
+ $('calendarDate').innerHTML=`
+  ${selectedDate===today?'Oggi':selectedDate===shiftDate(today,-1)?'Ieri':dateLabel(selectedDate)}
+  <small>${dateLabel(selectedDate)}</small>`;
 
  $('prevDay').classList.remove('hidden');
  $('nextDay').classList.toggle('hidden',selectedDate===today);
