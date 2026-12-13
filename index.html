@@ -1,0 +1,707 @@
+
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f5f5f2">
+<title>I miei consumi</title>
+<style>
+:root{
+ --bg:#f5f5f2;--card:#fff;--ink:#20231f;--muted:#858a82;
+ --line:#e9eae5;--green:#477b5c;--red:#b65a52;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--ink);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ -webkit-font-smoothing:antialiased
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding:24px 17px 100px}
+header{
+ display:flex;align-items:center;justify-content:space-between;
+ margin:7px 2px 23px
+}
+h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
+.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.add{
+ border:0;border-radius:14px;background:#252a25;color:white;
+ width:45px;height:45px;font-size:27px
+}
+#list{display:flex;flex-direction:column;gap:14px}
+.card{
+ background:var(--card);border-radius:22px;padding:15px;
+ box-shadow:0 3px 14px rgba(30,35,25,.035)
+}
+.top{
+ display:grid;grid-template-columns:112px minmax(0,1fr);
+ gap:15px;align-items:start
+}
+.name{
+ font-size:12px;font-weight:700;letter-spacing:.045em;
+ text-transform:uppercase;color:#626960;margin:1px 0 8px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.hero{
+ height:118px;width:100%;border-radius:15px;
+ display:flex;align-items:center;justify-content:center;
+ overflow:hidden;background:var(--tint,#edf0e9)
+}
+.hero img{width:100%;height:100%;object-fit:contain}
+.placeholder{font-size:34px;color:#a2a89e}
+.progress{min-width:0;padding-top:2px}
+.numberline{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.number{font-size:25px;font-weight:750;letter-spacing:-.8px}
+.unit{font-size:12px;color:var(--muted)}
+.target{font-size:12px;color:var(--muted);margin-top:3px}
+.track{
+ height:7px;border-radius:99px;background:#eff0ec;
+ margin-top:12px;overflow:hidden
+}
+.fill{height:100%;border-radius:99px;transition:width .2s}
+.status{font-size:11px;margin-top:8px;color:var(--muted)}
+.status.good{color:var(--green)}
+.status.bad{color:var(--red)}
+.images-label{
+ font-size:10px;color:#a0a49d;letter-spacing:.07em;
+ text-transform:uppercase;margin:16px 0 8px
+}
+.progress-images{
+ display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:18px
+}
+.progress-unit{
+ width:38px;height:42px;display:flex;
+ align-items:center;justify-content:center
+}
+.progress-unit img{width:100%;height:100%;object-fit:contain}
+.progress-unit.half{overflow:hidden;width:38px}
+.progress-unit.half img{
+ width:38px;height:42px;max-width:none;
+ clip-path:inset(0 50% 0 0)
+}
+.empty-progress{font-size:12px;color:#b1b5ae}
+.stats{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)
+}
+.stat-label{font-size:10px;color:var(--muted);margin-bottom:4px}
+.stat-value{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;margin-top:14px}
+.step{
+ flex:1;border:1px solid var(--line);background:#fafaf8;
+ border-radius:12px;min-height:42px;font-weight:700;color:#333a33
+}
+.step.primary{background:#252a25;color:white;border-color:#252a25}
+.cardfoot{display:flex;justify-content:flex-end;gap:15px;margin-top:10px}
+.linkbtn{border:0;background:none;color:#858a82;font-size:11px;padding:5px 0}
+.linkbtn.danger{color:var(--red)}
+.empty{
+ padding:42px 20px;text-align:center;color:var(--muted);
+ background:white;border-radius:22px;font-size:14px;line-height:1.55
+}
+.empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:5px}
+.overlay{
+ position:fixed;inset:0;background:rgba(20,25,20,.38);
+ display:none;align-items:flex-end;justify-content:center;
+ z-index:5;padding:12px
+}
+.overlay.show{display:flex}
+.sheet{
+ width:100%;max-width:560px;max-height:92dvh;overflow:auto;
+ background:#fff;border-radius:24px;padding:21px 19px;
+ padding-bottom:calc(22px + env(safe-area-inset-bottom))
+}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.sheet h2{font-size:20px;margin:0}
+.close{
+ border:0;background:#f1f2ee;border-radius:50%;
+ width:32px;height:32px;font-size:20px
+}
+.field{margin:13px 0}
+.field label{display:block;font-size:12px;font-weight:650;color:#626960;margin-bottom:7px}
+.field input{
+ width:100%;border:1px solid var(--line);border-radius:12px;
+ padding:12px;background:#fbfbf9;outline:none
+}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice button{
+ padding:12px 8px;border:1px solid var(--line);
+ border-radius:12px;background:#fafaf8;color:#525950;font-size:12px
+}
+.choice button.selected{border-color:#6c9275;background:#eaf2ec;color:#315d3e;font-weight:700}
+.choice button.selected.negative{border-color:#c78b84;background:#f7ecea;color:#97453e}
+.upload{display:flex;gap:12px;align-items:center}
+.preview{
+ width:66px;height:66px;border-radius:13px;background:#eef0e9;
+ display:flex;align-items:center;justify-content:center;overflow:hidden
+}
+.preview img{width:100%;height:100%;object-fit:contain}
+.upload label{
+ display:inline-block;background:#f1f2ee;
+ border-radius:10px;padding:10px 12px;font-size:12px;font-weight:650
+}
+.hint{font-size:11px;color:var(--muted);line-height:1.45;margin-top:6px}
+.save{
+ width:100%;border:0;border-radius:13px;padding:14px;
+ background:#252a25;color:#fff;font-weight:700;margin-top:12px
+}
+.secondary{
+ width:100%;border:1px solid var(--line);border-radius:13px;
+ padding:12px;background:#fff;color:#5d645c;margin-top:8px
+}
+.history-list{display:flex;flex-direction:column;gap:9px}
+.history-day{border:1px solid var(--line);border-radius:13px;padding:12px}
+.history-day strong{font-size:12px}
+.history-day span{font-size:12px;color:var(--muted);float:right}
+.history-day small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
+@media(min-width:560px){
+ .app{padding-top:32px}
+ .card{padding:18px}
+ .top{grid-template-columns:135px minmax(0,1fr);gap:18px}
+ .hero{height:135px}
+ .progress-unit{width:44px;height:48px}
+ .progress-unit.half{width:44px}
+ .progress-unit.half img{width:44px;height:48px}
+}
+</style>
+</head>
+<body>
+
+<main class="app">
+<header>
+ <div>
+  <h1>I miei consumi</h1>
+  <div class="sub" id="today"></div>
+ </div>
+ <button class="add" id="addBtn">+</button>
+</header>
+<section id="list"></section>
+<footer>I dati vengono salvati su questo dispositivo.</footer>
+</main>
+
+<div class="overlay" id="editor">
+<section class="sheet">
+ <div class="sheethead">
+  <h2 id="editorTitle">Nuova attività</h2>
+  <button class="close" data-close="editor">×</button>
+ </div>
+
+ <form id="activityForm">
+  <div class="field">
+   <label for="activityName">Nome attività</label>
+   <input id="activityName" maxlength="40" placeholder="Es. Acqua" required>
+  </div>
+
+  <div class="field">
+   <label>Immagine dell'attività</label>
+   <div class="upload">
+    <div class="preview" id="preview"><span class="placeholder">＋</span></div>
+    <div>
+     <label for="imageFile">Scegli immagine</label>
+     <input id="imageFile" type="file" accept="image/*" hidden>
+     <div class="hint">Meglio un'immagine PNG trasparente.</div>
+    </div>
+   </div>
+  </div>
+
+  <div class="row">
+   <div class="field">
+    <label for="unitName">Unità di misura</label>
+    <input id="unitName" maxlength="20" placeholder="Es. bicchieri" required>
+   </div>
+   <div class="field">
+    <label for="limitValue">Quantità limite / obiettivo</label>
+    <input id="limitValue" type="number" min="0.01" step="any" placeholder="Es. 2" required>
+   </div>
+  </div>
+
+  <div class="field">
+   <label>Come interpretare il limite</label>
+   <div class="choice">
+    <button type="button" data-kind="goal" class="selected">Obiettivo positivo</button>
+    <button type="button" data-kind="cap">Limite da non superare</button>
+   </div>
+  </div>
+
+  <div class="hint">
+   Il limite si applica al totale giornaliero.
+   Puoi usare mezze unità con i pulsanti +0,5 e +1.
+  </div>
+
+  <button class="save" type="submit">Salva attività</button>
+  <button class="secondary" type="button" id="cancelEditor">Annulla</button>
+ </form>
+</section>
+</div>
+
+<div class="overlay" id="history">
+<section class="sheet">
+ <div class="sheethead">
+  <h2 id="historyTitle">Storico</h2>
+  <button class="close" data-close="history">×</button>
+ </div>
+ <div id="historyContent" class="history-list"></div>
+</section>
+</div>
+
+<script>
+(()=>{
+'use strict';
+
+const STORAGE_KEY='consumi_personali_v1';
+const API_URL='https://server-app.sai9on.workers.dev/api/data';
+const APP_ID='consumi';
+
+const $=id=>document.getElementById(id);
+
+const todayKey=()=>{
+ const d=new Date();
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const dateLabel=key=>{
+ const [y,m,d]=key.split('-').map(Number);
+ return new Date(y,m-1,d).toLocaleDateString('it-IT',{
+  weekday:'long',day:'numeric',month:'long',year:'numeric'
+ });
+};
+
+const fmt=n=>Number(n.toFixed(2)).toLocaleString('it-IT',{maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let state={activities:[]};
+let editingId=null;
+let selectedKind='goal';
+let pendingImage=null;
+let syncTimer=null;
+let lastLocalChange=0;
+
+function loadLocal(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(raw){
+   const parsed=JSON.parse(raw);
+   if(parsed&&Array.isArray(parsed.activities))state=parsed;
+  }
+ }catch(e){console.warn('Lettura locale non riuscita',e)}
+}
+
+function saveLocal(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  lastLocalChange=Date.now();
+  scheduleSync();
+ }catch(e){
+  alert('Spazio di archiviazione esaurito. Prova a usare un’immagine più piccola.');
+ }
+}
+
+function scheduleSync(){
+ clearTimeout(syncTimer);
+ syncTimer=setTimeout(syncToCloud,900);
+}
+
+async function syncToCloud(){
+ try{
+  await fetch(API_URL,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({app_id:APP_ID,data:state})
+  });
+ }catch(e){
+  // La copia locale continua a funzionare anche senza rete.
+ }
+}
+
+async function syncFromCloud(){
+ try{
+  const r=await fetch(`${API_URL}?app_id=${encodeURIComponent(APP_ID)}`);
+  if(!r.ok)return;
+  const j=await r.json();
+  let remote=j.data??j.value??j;
+  if(typeof remote==='string')remote=JSON.parse(remote);
+
+  if(remote&&Array.isArray(remote.activities)&&!lastLocalChange){
+   state=remote;
+   localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+   render();
+  }
+ }catch(e){}
+}
+
+function ensureToday(){
+ const key=todayKey();
+ state.activities.forEach(a=>{
+  if(!a.daily||typeof a.daily!=='object')a.daily={};
+  if(typeof a.daily[key]!=='number')a.daily[key]=0;
+ });
+}
+
+function totalToday(a){
+ return Number(a.daily?.[todayKey()]||0);
+}
+
+function setToday(a,n){
+ a.daily??={};
+ a.daily[todayKey()]=Math.max(0,Math.round(n*2)/2);
+}
+
+function totalHistory(a){
+ return Object.values(a.daily||{}).reduce((s,n)=>s+Number(n||0),0);
+}
+
+function escapeHtml(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function progressMarkup(a){
+ const n=totalToday(a);
+ const limit=Number(a.limit);
+ const ratio=limit>0?n/limit:0;
+ const pct=Math.min(100,ratio*100);
+ const good=a.kind==='goal'?n>=limit:n<=limit;
+
+ const status=a.kind==='goal'
+  ?(good?'Obiettivo raggiunto':`Ancora ${fmt(Math.max(0,limit-n))} ${a.unit} per raggiungerlo`)
+  :(good?'Entro il limite':`Superato di ${fmt(Math.max(0,n-limit))} ${a.unit}`);
+
+ let imgs='';
+ const whole=Math.floor(n);
+ const half=n-whole>=.5;
+ const maxVisible=80;
+
+ for(let i=0;i<Math.min(whole,maxVisible);i++){
+  imgs+=`<span class="progress-unit">${
+   a.image?`<img src="${a.image}" alt="">`:'<span class="placeholder">●</span>'
+  }</span>`;
+ }
+
+ if(half&&whole<maxVisible){
+  imgs+=`<span class="progress-unit half">${
+   a.image?`<img src="${a.image}" alt="">`:'<span class="placeholder">●</span>'
+  }</span>`;
+ }
+
+ if(n>maxVisible)imgs+=`<span class="empty-progress">+${fmt(n-maxVisible)} altre</span>`;
+ if(!imgs)imgs='<span class="empty-progress">Il progresso apparirà qui</span>';
+
+ const remaining=Math.max(0,limit-n);
+ const statLabel=a.kind==='goal'?'Per l’obiettivo':'Margine disponibile';
+
+ return `
+ <div class="top">
+  <div>
+   <div class="name">${escapeHtml(a.name)}</div>
+   <div class="hero" style="--tint:${a.tint||'#edf0e9'}">
+    ${a.image?`<img src="${a.image}" alt="${escapeHtml(a.name)}">`:'<span class="placeholder">＋</span>'}
+   </div>
+  </div>
+
+  <div class="progress">
+   <div class="numberline">
+    <span class="number">${fmt(n)}</span>
+    <span class="unit">/ ${fmt(limit)} ${escapeHtml(a.unit)}</span>
+   </div>
+   <div class="target">${a.kind==='goal'?'Obiettivo giornaliero':'Limite giornaliero'}</div>
+   <div class="track">
+    <div class="fill" style="width:${pct}%;background:${
+     a.kind==='goal'?(good?'#477b5c':'#91ad98'):(good?'#91ad98':'#b65a52')
+    }"></div>
+   </div>
+   <div class="status ${good?'good':(a.kind==='cap'?'bad':'')}">${status}</div>
+  </div>
+ </div>
+
+ <div class="images-label">Progresso visivo</div>
+ <div class="progress-images">${imgs}</div>
+
+ <div class="stats">
+  <div class="stat">
+   <div class="stat-label">Oggi</div>
+   <div class="stat-value">${fmt(n)} ${escapeHtml(a.unit)}</div>
+  </div>
+  <div class="stat">
+   <div class="stat-label">${statLabel}</div>
+   <div class="stat-value">${fmt(remaining)} ${escapeHtml(a.unit)}</div>
+  </div>
+  <div class="stat">
+   <div class="stat-label">Totale storico</div>
+   <div class="stat-value">${fmt(totalHistory(a))} ${escapeHtml(a.unit)}</div>
+  </div>
+ </div>
+
+ <div class="actions">
+  <button class="step" data-action="minus" data-id="${a.id}">− 0,5</button>
+  <button class="step" data-action="half" data-id="${a.id}">+ 0,5</button>
+  <button class="step primary" data-action="one" data-id="${a.id}">+ 1</button>
+ </div>
+
+ <div class="cardfoot">
+  <button class="linkbtn" data-action="history" data-id="${a.id}">Storico</button>
+  <button class="linkbtn" data-action="edit" data-id="${a.id}">Modifica</button>
+  <button class="linkbtn danger" data-action="delete" data-id="${a.id}">Elimina</button>
+ </div>`;
+}
+
+function render(){
+ ensureToday();
+ $('today').textContent=dateLabel(todayKey());
+
+ const list=$('list');
+
+ if(!state.activities.length){
+  list.innerHTML=`
+   <div class="empty">
+    <strong>Il tuo spazio dei consumi</strong>
+    Aggiungi la prima attività con il pulsante + in alto.<br>
+    Potrai personalizzare nome, immagine, unità e limite.
+   </div>`;
+  return;
+ }
+
+ list.innerHTML=state.activities.map(a=>
+  `<article class="card" data-card="${a.id}">${progressMarkup(a)}</article>`
+ ).join('');
+}
+
+function openEditor(id=null){
+ editingId=id;
+ pendingImage=null;
+ selectedKind='goal';
+
+ const a=id?state.activities.find(x=>x.id===id):null;
+
+ $('editorTitle').textContent=a?'Modifica attività':'Nuova attività';
+ $('activityName').value=a?.name||'';
+ $('unitName').value=a?.unit||'';
+ $('limitValue').value=a?.limit??'';
+
+ selectedKind=a?.kind||'goal';
+
+ document.querySelectorAll('[data-kind]').forEach(b=>{
+  b.classList.toggle('selected',b.dataset.kind===selectedKind);
+  b.classList.toggle('negative',b.dataset.kind==='cap'&&selectedKind==='cap');
+ });
+
+ pendingImage=a?.image||null;
+ showPreview(pendingImage);
+ $('imageFile').value='';
+ $('editor').classList.add('show');
+}
+
+function showPreview(src){
+ $('preview').innerHTML=src
+  ?`<img src="${src}" alt="Anteprima">`
+  :'<span class="placeholder">＋</span>';
+}
+
+function closeOverlay(id){
+ $(id).classList.remove('show');
+}
+
+function addImage(file){
+ if(!file)return;
+
+ if(!file.type.startsWith('image/')){
+  alert('Scegli un file immagine.');
+  return;
+ }
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  const img=new Image();
+
+  img.onload=()=>{
+   const canvas=document.createElement('canvas');
+   const max=900;
+   const scale=Math.min(1,max/Math.max(img.width,img.height));
+
+   canvas.width=Math.round(img.width*scale);
+   canvas.height=Math.round(img.height*scale);
+
+   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+
+   pendingImage=canvas.toDataURL('image/png');
+   showPreview(pendingImage);
+  };
+
+  img.src=reader.result;
+ };
+
+ reader.readAsDataURL(file);
+}
+
+$('addBtn').addEventListener('click',()=>openEditor());
+
+$('imageFile').addEventListener('change',e=>{
+ addImage(e.target.files[0]);
+});
+
+document.querySelectorAll('[data-kind]').forEach(b=>{
+ b.addEventListener('click',()=>{
+  selectedKind=b.dataset.kind;
+
+  document.querySelectorAll('[data-kind]').forEach(x=>{
+   x.classList.toggle('selected',x===b);
+   x.classList.toggle('negative',x===b&&x.dataset.kind==='cap');
+  });
+ });
+});
+
+$('activityForm').addEventListener('submit',e=>{
+ e.preventDefault();
+
+ const name=$('activityName').value.trim();
+ const unit=$('unitName').value.trim();
+ const limit=Number($('limitValue').value);
+
+ if(!name||!unit||!Number.isFinite(limit)||limit<=0){
+  alert('Controlla nome, unità di misura e limite.');
+  return;
+ }
+
+ if(editingId){
+  const a=state.activities.find(x=>x.id===editingId);
+
+  if(a){
+   a.name=name;
+   a.unit=unit;
+   a.limit=limit;
+   a.kind=selectedKind;
+   a.image=pendingImage;
+   a.limitHistory??=[];
+   a.limitHistory.push({
+    date:todayKey(),
+    limit,
+    kind:selectedKind,
+    unit
+   });
+  }
+ }else{
+  state.activities.push({
+   id:uid(),
+   name,
+   unit,
+   limit,
+   kind:selectedKind,
+   image:pendingImage,
+   tint:pickTint(),
+   daily:{},
+   createdAt:todayKey(),
+   limitHistory:[{
+    date:todayKey(),
+    limit,
+    kind:selectedKind,
+    unit
+   }]
+  });
+ }
+
+ saveLocal();
+ render();
+ closeOverlay('editor');
+});
+
+function pickTint(){
+ const colors=['#e9eee7','#eee9e2','#e8edf0','#f0e9eb','#ecebe3','#e6eeed'];
+ return colors[state.activities.length%colors.length];
+}
+
+$('cancelEditor').addEventListener('click',()=>closeOverlay('editor'));
+
+document.querySelectorAll('[data-close]').forEach(b=>{
+ b.addEventListener('click',()=>closeOverlay(b.dataset.close));
+});
+
+$('editor').addEventListener('click',e=>{
+ if(e.target===$('editor'))closeOverlay('editor');
+});
+
+$('history').addEventListener('click',e=>{
+ if(e.target===$('history'))closeOverlay('history');
+});
+
+$('list').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-action]');
+ if(!b)return;
+
+ const a=state.activities.find(x=>x.id===b.dataset.id);
+ if(!a)return;
+
+ switch(b.dataset.action){
+  case 'half':
+   setToday(a,totalToday(a)+.5);
+   saveLocal();
+   render();
+   break;
+
+  case 'one':
+   setToday(a,totalToday(a)+1);
+   saveLocal();
+   render();
+   break;
+
+  case 'minus':
+   setToday(a,totalToday(a)-.5);
+   saveLocal();
+   render();
+   break;
+
+  case 'edit':
+   openEditor(a.id);
+   break;
+
+  case 'history':
+   showHistory(a);
+   break;
+
+  case 'delete':
+   if(confirm(`Eliminare "${a.name}"? Verranno eliminati anche i suoi dati salvati.`)){
+    state.activities=state.activities.filter(x=>x.id!==a.id);
+    saveLocal();
+    render();
+   }
+   break;
+ }
+});
+
+function showHistory(a){
+ $('historyTitle').textContent=`Storico · ${a.name}`;
+
+ const days=Object.entries(a.daily||{})
+  .filter(([,v])=>Number(v)>0)
+  .sort((x,y)=>y[0].localeCompare(x[0]));
+
+ $('historyContent').innerHTML=days.length
+  ?days.map(([d,v])=>{
+    const h=(a.limitHistory||[])
+     .filter(x=>x.date<=d)
+     .sort((x,y)=>y.date.localeCompare(x.date))[0];
+
+    return `
+     <div class="history-day">
+      <strong>${escapeHtml(dateLabel(d))}</strong>
+      <span>${fmt(v)} ${escapeHtml(a.unit)}</span>
+      ${h?`<small>${h.kind==='goal'?'Obiettivo':'Limite'} di quel giorno: ${fmt(h.limit)} ${escapeHtml(h.unit||a.unit)}</small>`:''}
+     </div>`;
+   }).join('')
+  :'<div class="empty">Nessun consumo registrato.</div>';
+
+ $('history').classList.add('show');
+}
+
+loadLocal();
+render();
+syncFromCloud();
+
+})();
+</script>
+</body>
+</html>
