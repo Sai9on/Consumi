@@ -17,18 +17,33 @@ body{
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
  -webkit-font-smoothing:antialiased
 }
-button,input{font:inherit}
+button,input,select{font:inherit}
 button{cursor:pointer}
 .app{max-width:760px;margin:auto;padding:24px 17px 100px}
 header{
  display:flex;align-items:center;justify-content:space-between;
- margin:7px 2px 23px
+ margin:7px 2px 18px
 }
 h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
 .sub{font-size:12px;color:var(--muted);margin-top:5px}
 .add{
  border:0;border-radius:14px;background:#252a25;color:white;
  width:45px;height:45px;font-size:27px
+}
+.calendar{
+ display:flex;align-items:center;justify-content:space-between;
+ background:white;border-radius:15px;padding:10px 13px;
+ margin-bottom:17px
+}
+.calendar button{
+ border:0;background:#f2f3ef;border-radius:10px;
+ width:37px;height:37px;font-size:21px;color:#444b43
+}
+.calendar button.hidden{visibility:hidden}
+.calendar-date{text-align:center;font-size:13px;font-weight:700}
+.calendar-date small{
+ display:block;color:var(--muted);font-size:10px;
+ font-weight:500;margin-top:3px
 }
 #list{display:flex;flex-direction:column;gap:14px}
 .card{
@@ -56,6 +71,7 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
 .number{font-size:25px;font-weight:750;letter-spacing:-.8px}
 .unit{font-size:12px;color:var(--muted)}
 .target{font-size:12px;color:var(--muted);margin-top:3px}
+.countline{font-size:11px;color:#858a82;margin-top:6px}
 .track{
  height:7px;border-radius:99px;background:#eff0ec;
  margin-top:12px;overflow:hidden
@@ -121,9 +137,9 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
 }
 .field{margin:13px 0}
 .field label{display:block;font-size:12px;font-weight:650;color:#626960;margin-bottom:7px}
-.field input{
+.field input,.field select{
  width:100%;border:1px solid var(--line);border-radius:12px;
- padding:12px;background:#fbfbf9;outline:none
+ padding:12px;background:#fbfbf9;outline:none;color:var(--ink)
 }
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -175,12 +191,19 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
 <header>
  <div>
   <h1>I miei consumi</h1>
-  <div class="sub" id="today"></div>
+  <div class="sub">Monitoraggio giornaliero</div>
  </div>
  <button class="add" id="addBtn">+</button>
 </header>
+
+<div class="calendar">
+ <button id="prevDay" aria-label="Giorno precedente">‹</button>
+ <div class="calendar-date" id="calendarDate"></div>
+ <button id="nextDay" aria-label="Giorno successivo">›</button>
+</div>
+
 <section id="list"></section>
-<footer>I dati vengono salvati su questo dispositivo.</footer>
+<footer>I dati vengono salvati su questo dispositivo e sincronizzati.</footer>
 </main>
 
 <div class="overlay" id="editor">
@@ -208,15 +231,34 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
    </div>
   </div>
 
+  <div class="field">
+   <label for="unitName">Unità con cui inserisci il consumo</label>
+   <input id="unitName" maxlength="20" placeholder="Es. bicchieri" required>
+  </div>
+
   <div class="row">
    <div class="field">
-    <label for="unitName">Unità di misura</label>
-    <input id="unitName" maxlength="20" placeholder="Es. bicchieri" required>
+    <label for="baseUnit">Unità di riferimento</label>
+    <select id="baseUnit">
+     <option value="L">Litri (L)</option>
+     <option value="g">Grammi (g)</option>
+     <option value="pz">Pezzi (pz)</option>
+    </select>
    </div>
    <div class="field">
-    <label for="limitValue">Quantità limite / obiettivo</label>
-    <input id="limitValue" type="number" min="0.01" step="any" placeholder="Es. 2" required>
+    <label for="quantityPerUnit">Quantità per unità</label>
+    <input id="quantityPerUnit" type="number" min="0.001" step="any" placeholder="Es. 0,25" required>
    </div>
+  </div>
+
+  <div class="field">
+   <label for="limitValue">Obiettivo / limite giornaliero (<span id="limitUnitLabel">L</span>)</label>
+   <input id="limitValue" type="number" min="0.001" step="any" placeholder="Es. 2" required>
+  </div>
+
+  <div class="hint">
+   Esempio: un bicchiere da 0,25 L. Il pulsante +1 aggiungerà 0,25 litri al consumo.
+   Puoi comunque inserire mezze unità.
   </div>
 
   <div class="field">
@@ -225,11 +267,6 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
     <button type="button" data-kind="goal" class="selected">Obiettivo positivo</button>
     <button type="button" data-kind="cap">Limite da non superare</button>
    </div>
-  </div>
-
-  <div class="hint">
-   Il limite si applica al totale giornaliero.
-   Puoi usare mezze unità con i pulsanti +0,5 e +1.
   </div>
 
   <button class="save" type="submit">Salva attività</button>
@@ -255,12 +292,18 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
 const STORAGE_KEY='consumi_personali_v1';
 const API_URL='https://server-app.sai9on.workers.dev/api/data';
 const APP_ID='consumi';
-
 const $=id=>document.getElementById(id);
 
 const todayKey=()=>{
  const d=new Date();
  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const shiftDate=(key,days)=>{
+ const [y,m,d]=key.split('-').map(Number);
+ const date=new Date(y,m-1,d);
+ date.setDate(date.getDate()+days);
+ return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 };
 
 const dateLabel=key=>{
@@ -270,7 +313,7 @@ const dateLabel=key=>{
  });
 };
 
-const fmt=n=>Number(n.toFixed(2)).toLocaleString('it-IT',{maximumFractionDigits:2});
+const fmt=n=>Number(Number(n||0).toFixed(2)).toLocaleString('it-IT',{maximumFractionDigits:2});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 let state={activities:[]};
@@ -279,6 +322,7 @@ let selectedKind='goal';
 let pendingImage=null;
 let syncTimer=null;
 let lastLocalChange=0;
+let selectedDate=todayKey();
 
 function loadLocal(){
  try{
@@ -312,9 +356,7 @@ async function syncToCloud(){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({app_id:APP_ID,data:state})
   });
- }catch(e){
-  // La copia locale continua a funzionare anche senza rete.
- }
+ }catch(e){}
 }
 
 async function syncFromCloud(){
@@ -333,25 +375,52 @@ async function syncFromCloud(){
  }catch(e){}
 }
 
-function ensureToday(){
- const key=todayKey();
- state.activities.forEach(a=>{
-  if(!a.daily||typeof a.daily!=='object')a.daily={};
-  if(typeof a.daily[key]!=='number')a.daily[key]=0;
- });
+function getMeta(a,date){
+ const saved=a.dailyMeta?.[date];
+ if(saved)return saved;
+
+ const history=(a.limitHistory||[])
+  .filter(x=>x.date<=date)
+  .sort((x,y)=>y.date.localeCompare(x.date))[0];
+
+ return {
+  unit:history?.unit||a.unit||'unità',
+  baseUnit:history?.baseUnit||a.baseUnit||'pz',
+  quantityPerUnit:Number(history?.quantityPerUnit??a.quantityPerUnit??1),
+  limit:Number(history?.limit??a.limit??0),
+  kind:history?.kind||a.kind||'goal'
+ };
 }
 
-function totalToday(a){
- return Number(a.daily?.[todayKey()]||0);
+function getCount(a,date){
+ return Number(a.daily?.[date]||0);
 }
 
-function setToday(a,n){
+function getQuantity(a,date){
+ return getCount(a,date)*getMeta(a,date).quantityPerUnit;
+}
+
+function setCount(a,date,n){
  a.daily??={};
- a.daily[todayKey()]=Math.max(0,Math.round(n*2)/2);
+ a.dailyMeta??={};
+
+ if(!a.dailyMeta[date]){
+  a.dailyMeta[date]={
+   unit:a.unit,
+   baseUnit:a.baseUnit||'pz',
+   quantityPerUnit:Number(a.quantityPerUnit||1),
+   limit:Number(a.limit),
+   kind:a.kind
+  };
+ }
+
+ a.daily[date]=Math.max(0,Math.round(n*2)/2);
 }
 
 function totalHistory(a){
- return Object.values(a.daily||{}).reduce((s,n)=>s+Number(n||0),0);
+ return Object.entries(a.daily||{}).reduce((sum,[date,count])=>{
+  return sum+Number(count||0)*getMeta(a,date).quantityPerUnit;
+ },0);
 }
 
 function escapeHtml(s){
@@ -361,19 +430,21 @@ function escapeHtml(s){
 }
 
 function progressMarkup(a){
- const n=totalToday(a);
- const limit=Number(a.limit);
- const ratio=limit>0?n/limit:0;
+ const meta=getMeta(a,selectedDate);
+ const count=getCount(a,selectedDate);
+ const quantity=count*meta.quantityPerUnit;
+ const limit=Number(meta.limit);
+ const ratio=limit>0?quantity/limit:0;
  const pct=Math.min(100,ratio*100);
- const good=a.kind==='goal'?n>=limit:n<=limit;
+ const good=meta.kind==='goal'?quantity>=limit:quantity<=limit;
 
- const status=a.kind==='goal'
-  ?(good?'Obiettivo raggiunto':`Ancora ${fmt(Math.max(0,limit-n))} ${a.unit} per raggiungerlo`)
-  :(good?'Entro il limite':`Superato di ${fmt(Math.max(0,n-limit))} ${a.unit}`);
+ const status=meta.kind==='goal'
+  ?(good?'Obiettivo raggiunto':`Ancora ${fmt(Math.max(0,limit-quantity))} ${meta.baseUnit} per raggiungerlo`)
+  :(good?'Entro il limite':`Superato di ${fmt(Math.max(0,quantity-limit))} ${meta.baseUnit}`);
 
  let imgs='';
- const whole=Math.floor(n);
- const half=n-whole>=.5;
+ const whole=Math.floor(count);
+ const half=count-whole>=.5;
  const maxVisible=80;
 
  for(let i=0;i<Math.min(whole,maxVisible);i++){
@@ -388,11 +459,12 @@ function progressMarkup(a){
   }</span>`;
  }
 
- if(n>maxVisible)imgs+=`<span class="empty-progress">+${fmt(n-maxVisible)} altre</span>`;
+ if(count>maxVisible)imgs+=`<span class="empty-progress">+${fmt(count-maxVisible)} altre</span>`;
  if(!imgs)imgs='<span class="empty-progress">Il progresso apparirà qui</span>';
 
- const remaining=Math.max(0,limit-n);
- const statLabel=a.kind==='goal'?'Per l’obiettivo':'Margine disponibile';
+ const remaining=Math.max(0,limit-quantity);
+ const statLabel=meta.kind==='goal'?'Per l’obiettivo':'Margine disponibile';
+ const editable=selectedDate===todayKey();
 
  return `
  <div class="top">
@@ -405,16 +477,17 @@ function progressMarkup(a){
 
   <div class="progress">
    <div class="numberline">
-    <span class="number">${fmt(n)}</span>
-    <span class="unit">/ ${fmt(limit)} ${escapeHtml(a.unit)}</span>
+    <span class="number">${fmt(quantity)}</span>
+    <span class="unit">/ ${fmt(limit)} ${escapeHtml(meta.baseUnit)}</span>
    </div>
-   <div class="target">${a.kind==='goal'?'Obiettivo giornaliero':'Limite giornaliero'}</div>
+   <div class="target">${meta.kind==='goal'?'Obiettivo giornaliero':'Limite giornaliero'}</div>
+   <div class="countline">${fmt(count)} ${escapeHtml(meta.unit)} · ${fmt(meta.quantityPerUnit)} ${escapeHtml(meta.baseUnit)} per unità</div>
    <div class="track">
     <div class="fill" style="width:${pct}%;background:${
-     a.kind==='goal'?(good?'#477b5c':'#91ad98'):(good?'#91ad98':'#b65a52')
+     meta.kind==='goal'?(good?'#477b5c':'#91ad98'):(good?'#91ad98':'#b65a52')
     }"></div>
    </div>
-   <div class="status ${good?'good':(a.kind==='cap'?'bad':'')}">${status}</div>
+   <div class="status ${good?'good':(meta.kind==='cap'?'bad':'')}">${status}</div>
   </div>
  </div>
 
@@ -423,49 +496,61 @@ function progressMarkup(a){
 
  <div class="stats">
   <div class="stat">
-   <div class="stat-label">Oggi</div>
-   <div class="stat-value">${fmt(n)} ${escapeHtml(a.unit)}</div>
+   <div class="stat-label">Consumo</div>
+   <div class="stat-value">${fmt(quantity)} ${escapeHtml(meta.baseUnit)}</div>
   </div>
   <div class="stat">
    <div class="stat-label">${statLabel}</div>
-   <div class="stat-value">${fmt(remaining)} ${escapeHtml(a.unit)}</div>
+   <div class="stat-value">${fmt(remaining)} ${escapeHtml(meta.baseUnit)}</div>
   </div>
   <div class="stat">
    <div class="stat-label">Totale storico</div>
-   <div class="stat-value">${fmt(totalHistory(a))} ${escapeHtml(a.unit)}</div>
+   <div class="stat-value">${fmt(totalHistory(a))} ${escapeHtml(a.baseUnit||meta.baseUnit)}</div>
   </div>
  </div>
 
+ ${editable?`
  <div class="actions">
   <button class="step" data-action="minus" data-id="${a.id}">− 0,5</button>
   <button class="step" data-action="half" data-id="${a.id}">+ 0,5</button>
   <button class="step primary" data-action="one" data-id="${a.id}">+ 1</button>
- </div>
+ </div>`:''}
 
  <div class="cardfoot">
   <button class="linkbtn" data-action="history" data-id="${a.id}">Storico</button>
+  ${editable?`
   <button class="linkbtn" data-action="edit" data-id="${a.id}">Modifica</button>
-  <button class="linkbtn danger" data-action="delete" data-id="${a.id}">Elimina</button>
+  <button class="linkbtn danger" data-action="delete" data-id="${a.id}">Elimina</button>`:''}
  </div>`;
 }
 
 function render(){
- ensureToday();
- $('today').textContent=dateLabel(todayKey());
+ const today=todayKey();
+ const date=new Date(...selectedDate.split('-').map((v,i)=>i===1?Number(v)-1:Number(v)));
+ $('calendarDate').innerHTML=`
+  ${selectedDate===today?'Oggi':selectedDate===shiftDate(today,-1)?'Ieri':dateLabel(selectedDate)}
+  <small>${dateLabel(selectedDate)}</small>`;
+
+ $('prevDay').classList.remove('hidden');
+ $('nextDay').classList.toggle('hidden',selectedDate===today);
 
  const list=$('list');
+ const visible=state.activities.filter(a=>
+  !a.createdAt||a.createdAt<=selectedDate
+ );
 
- if(!state.activities.length){
+ if(!visible.length){
   list.innerHTML=`
    <div class="empty">
-    <strong>Il tuo spazio dei consumi</strong>
-    Aggiungi la prima attività con il pulsante + in alto.<br>
-    Potrai personalizzare nome, immagine, unità e limite.
+    <strong>${selectedDate===today?'Il tuo spazio dei consumi':'Nessuna attività in questo giorno'}</strong>
+    ${selectedDate===today
+     ?'Aggiungi la prima attività con il pulsante + in alto.'
+     :'Non avevi ancora creato attività per questa data.'}
    </div>`;
   return;
  }
 
- list.innerHTML=state.activities.map(a=>
+ list.innerHTML=visible.map(a=>
   `<article class="card" data-card="${a.id}">${progressMarkup(a)}</article>`
  ).join('');
 }
@@ -480,7 +565,11 @@ function openEditor(id=null){
  $('editorTitle').textContent=a?'Modifica attività':'Nuova attività';
  $('activityName').value=a?.name||'';
  $('unitName').value=a?.unit||'';
+ $('baseUnit').value=a?.baseUnit||'pz';
+ $('baseUnit').disabled=!!a;
+ $('quantityPerUnit').value=a?.quantityPerUnit??1;
  $('limitValue').value=a?.limit??'';
+ $('limitUnitLabel').textContent=a?.baseUnit||'L';
 
  selectedKind=a?.kind||'goal';
 
@@ -538,7 +627,28 @@ function addImage(file){
  reader.readAsDataURL(file);
 }
 
-$('addBtn').addEventListener('click',()=>openEditor());
+$('addBtn').addEventListener('click',()=>{
+ if(selectedDate!==todayKey())selectedDate=todayKey();
+ openEditor();
+ render();
+});
+
+$('prevDay').addEventListener('click',()=>{
+ selectedDate=shiftDate(selectedDate,-1);
+ render();
+});
+
+$('nextDay').addEventListener('click',()=>{
+ const next=shiftDate(selectedDate,1);
+ if(next<=todayKey()){
+  selectedDate=next;
+  render();
+ }
+});
+
+$('baseUnit').addEventListener('change',()=>{
+ $('limitUnitLabel').textContent=$('baseUnit').value;
+});
 
 $('imageFile').addEventListener('change',e=>{
  addImage(e.target.files[0]);
@@ -560,10 +670,13 @@ $('activityForm').addEventListener('submit',e=>{
 
  const name=$('activityName').value.trim();
  const unit=$('unitName').value.trim();
+ const baseUnit=$('baseUnit').value;
+ const quantityPerUnit=Number($('quantityPerUnit').value);
  const limit=Number($('limitValue').value);
 
- if(!name||!unit||!Number.isFinite(limit)||limit<=0){
-  alert('Controlla nome, unità di misura e limite.');
+ if(!name||!unit||!Number.isFinite(quantityPerUnit)||quantityPerUnit<=0||
+    !Number.isFinite(limit)||limit<=0){
+  alert('Controlla nome, unità e quantità inserite.');
   return;
  }
 
@@ -573,33 +686,47 @@ $('activityForm').addEventListener('submit',e=>{
   if(a){
    a.name=name;
    a.unit=unit;
+   a.quantityPerUnit=quantityPerUnit;
    a.limit=limit;
    a.kind=selectedKind;
    a.image=pendingImage;
+   a.baseUnit??='pz';
    a.limitHistory??=[];
-   a.limitHistory.push({
+
+   const entry={
     date:todayKey(),
     limit,
     kind:selectedKind,
-    unit
-   });
+    unit,
+    baseUnit:a.baseUnit,
+    quantityPerUnit
+   };
+
+   const sameDay=a.limitHistory.findIndex(x=>x.date===todayKey());
+   if(sameDay>=0)a.limitHistory[sameDay]=entry;
+   else a.limitHistory.push(entry);
   }
  }else{
   state.activities.push({
    id:uid(),
    name,
    unit,
+   baseUnit,
+   quantityPerUnit,
    limit,
    kind:selectedKind,
    image:pendingImage,
    tint:pickTint(),
    daily:{},
+   dailyMeta:{},
    createdAt:todayKey(),
    limitHistory:[{
     date:todayKey(),
     limit,
     kind:selectedKind,
-    unit
+    unit,
+    baseUnit,
+    quantityPerUnit
    }]
   });
  }
@@ -635,21 +762,23 @@ $('list').addEventListener('click',e=>{
  const a=state.activities.find(x=>x.id===b.dataset.id);
  if(!a)return;
 
+ if(selectedDate!==todayKey())return;
+
  switch(b.dataset.action){
   case 'half':
-   setToday(a,totalToday(a)+.5);
+   setCount(a,todayKey(),getCount(a,todayKey())+.5);
    saveLocal();
    render();
    break;
 
   case 'one':
-   setToday(a,totalToday(a)+1);
+   setCount(a,todayKey(),getCount(a,todayKey())+1);
    saveLocal();
    render();
    break;
 
   case 'minus':
-   setToday(a,totalToday(a)-.5);
+   setCount(a,todayKey(),getCount(a,todayKey())-.5);
    saveLocal();
    render();
    break;
@@ -681,15 +810,15 @@ function showHistory(a){
 
  $('historyContent').innerHTML=days.length
   ?days.map(([d,v])=>{
-    const h=(a.limitHistory||[])
-     .filter(x=>x.date<=d)
-     .sort((x,y)=>y.date.localeCompare(x.date))[0];
+    const meta=getMeta(a,d);
+    const quantity=Number(v)*meta.quantityPerUnit;
 
     return `
      <div class="history-day">
       <strong>${escapeHtml(dateLabel(d))}</strong>
-      <span>${fmt(v)} ${escapeHtml(a.unit)}</span>
-      ${h?`<small>${h.kind==='goal'?'Obiettivo':'Limite'} di quel giorno: ${fmt(h.limit)} ${escapeHtml(h.unit||a.unit)}</small>`:''}
+      <span>${fmt(quantity)} ${escapeHtml(meta.baseUnit)}</span>
+      <small>${fmt(v)} ${escapeHtml(meta.unit)} · ${fmt(meta.quantityPerUnit)} ${escapeHtml(meta.baseUnit)} per unità</small>
+      <small>${meta.kind==='goal'?'Obiettivo':'Limite'} del giorno: ${fmt(meta.limit)} ${escapeHtml(meta.baseUnit)}</small>
      </div>`;
    }).join('')
   :'<div class="empty">Nessun consumo registrato.</div>';
