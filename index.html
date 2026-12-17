@@ -67,7 +67,9 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
  display:flex;align-items:center;justify-content:center;
  overflow:hidden;background:var(--tint,#edf0e9)
 }
-.hero img{width:100%;height:100%;object-fit:contain}
+.hero img{
+ width:100%;height:100%;object-fit:contain;padding:7px
+}
 .placeholder{font-size:34px;color:#a2a89e}
 .progress{min-width:0;padding-top:2px}
 .numberline{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
@@ -91,13 +93,13 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
  display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:18px
 }
 .progress-unit{
- width:38px;height:42px;display:flex;
+ width:42px;height:46px;display:flex;
  align-items:center;justify-content:center
 }
 .progress-unit img{width:100%;height:100%;object-fit:contain}
-.progress-unit.half{overflow:hidden;width:38px}
+.progress-unit.half{overflow:hidden;width:42px}
 .progress-unit.half img{
- width:38px;height:42px;max-width:none;
+ width:42px;height:46px;max-width:none;
 }
 .progress-unit.half img.fallback{clip-path:inset(0 50% 0 0)}
 .empty-progress{font-size:12px;color:#b1b5ae}
@@ -162,6 +164,11 @@ h1{font-size:27px;letter-spacing:-.8px;margin:0;font-weight:750}
  display:inline-block;background:#f1f2ee;
  border-radius:10px;padding:10px 12px;font-size:12px;font-weight:650
 }
+.remove-image{
+ display:block;border:0;background:none;color:var(--red);
+ font-size:11px;padding:8px 0 0;text-align:left
+}
+.remove-image[hidden]{display:none}
 .hint{font-size:11px;color:var(--muted);line-height:1.45;margin-top:6px}
 .save{
  width:100%;border:0;border-radius:13px;padding:14px;
@@ -182,9 +189,9 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
  .card{padding:18px}
  .top{grid-template-columns:135px minmax(0,1fr);gap:18px}
  .hero{height:135px}
- .progress-unit{width:44px;height:48px}
- .progress-unit.half{width:44px}
- .progress-unit.half img{width:44px;height:48px}
+ .progress-unit{width:48px;height:52px}
+ .progress-unit.half{width:48px}
+ .progress-unit.half img{width:48px;height:52px}
 }
 </style>
 </head>
@@ -225,6 +232,7 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
     <div>
      <label for="imageFile">Scegli immagine</label>
      <input id="imageFile" type="file" accept="image/*" hidden>
+     <button class="remove-image" type="button" id="removeImageBtn" hidden>Rimuovi immagine</button>
      <div class="hint">Meglio un'immagine PNG trasparente.</div>
     </div>
    </div>
@@ -237,6 +245,7 @@ footer{text-align:center;color:#a2a69f;font-size:10px;margin-top:22px}
     <div>
      <label for="halfImageFile">Scegli immagine</label>
      <input id="halfImageFile" type="file" accept="image/*" hidden>
+     <button class="remove-image" type="button" id="removeHalfImageBtn" hidden>Rimuovi immagine</button>
      <div class="hint">Es. mezzo bicchiere o mezza sigaretta.</div>
     </div>
    </div>
@@ -607,12 +616,16 @@ function showPreview(src){
  $('preview').innerHTML=src
   ?`<img src="${src}" alt="Anteprima">`
   :'<span class="placeholder">＋</span>';
+
+ $('removeImageBtn').hidden=!src;
 }
 
 function showHalfPreview(src){
  $('halfPreview').innerHTML=src
   ?`<img src="${src}" alt="Anteprima">`
   :'<span class="placeholder">＋</span>';
+
+ $('removeHalfImageBtn').hidden=!src;
 }
 
 function closeOverlay(id){
@@ -714,6 +727,18 @@ $('imageFile').addEventListener('change',e=>{
 
 $('halfImageFile').addEventListener('change',e=>{
  addHalfImage(e.target.files[0]);
+});
+
+$('removeImageBtn').addEventListener('click',()=>{
+ pendingImage=null;
+ $('imageFile').value='';
+ showPreview(null);
+});
+
+$('removeHalfImageBtn').addEventListener('click',()=>{
+ pendingHalfImage=null;
+ $('halfImageFile').value='';
+ showHalfPreview(null);
 });
 
 document.querySelectorAll('[data-kind]').forEach(b=>{
